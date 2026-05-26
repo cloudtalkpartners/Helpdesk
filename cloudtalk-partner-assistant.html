@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudTalk Partner Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue:#0527FF; --blue-h:#0420D4; --blue-light:#EEF0FF; --blue-mid:#0527FF18; --blue-b:#0527FF30;
+  --spark:#B9F94D;
+  --w:#FFFFFF; --g50:#F7F8FA; --g100:#F0F2F5; --g200:#E4E7EC; --g300:#CDD2DA;
+  --g400:#9AA3AF; --g500:#6B7380; --g600:#4B5563; --g700:#374151; --g900:#111827;
+  --green:#16A34A; --amber:#D97706; --red:#DC2626;
+  --r:10px; --rs:6px; --rx:4px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--g50);color:var(--g900);min-height:100vh;display:flex;flex-direction:column;font-size:14px;line-height:1.6;}
+
+/* ===================== LOGIN SCREEN ===================== */
+#loginScreen {
+  position:fixed;inset:0;background:var(--w);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;
+}
+.login-bg {
+  position:absolute;inset:0;
+  background: radial-gradient(ellipse 60% 50% at 50% -10%, #0527FF14 0%, transparent 70%);
+  pointer-events:none;
+}
+.login-box {
+  position:relative;width:100%;max-width:400px;padding:0 24px;
+  display:flex;flex-direction:column;align-items:center;gap:0;
+}
+.login-logo {
+  display:flex;align-items:center;gap:10px;margin-bottom:40px;
+}
+.login-logo-mark {
+  width:40px;height:40px;background:var(--blue);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;
+}
+.login-logo-name {font-weight:700;font-size:20px;color:var(--g900);letter-spacing:-.03em;}
+.login-card {
+  width:100%;background:var(--w);border:1px solid var(--g200);border-radius:16px;padding:32px;
+}
+.login-title {font-size:18px;font-weight:600;color:var(--g900);margin-bottom:4px;text-align:center;}
+.login-sub {font-size:13px;color:var(--g500);text-align:center;margin-bottom:28px;}
+.lfield {display:flex;flex-direction:column;gap:5px;margin-bottom:16px;}
+.lfield label {font-size:12px;font-weight:500;color:var(--g600);}
+.lfield input {
+  width:100%;padding:10px 12px;border:1.5px solid var(--g200);border-radius:var(--rs);
+  font-family:'Inter',sans-serif;font-size:13.5px;color:var(--g900);outline:none;
+  transition:border-color .15s;background:var(--w);
+}
+.lfield input:focus {border-color:var(--blue);}
+.lfield input.err {border-color:var(--red);}
+.lerror {
+  display:none;align-items:center;gap:6px;padding:10px 12px;
+  background:#FEF2F2;border:1px solid #FECACA;border-radius:var(--rs);
+  font-size:12.5px;color:var(--red);margin-bottom:16px;
+}
+.lerror.show {display:flex;}
+.lerror svg {width:14px;height:14px;flex-shrink:0;}
+.lbtn {
+  width:100%;padding:11px;background:var(--blue);border:none;border-radius:var(--rs);
+  color:#fff;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;
+  transition:background .12s,transform .1s;margin-top:4px;
+}
+.lbtn:hover {background:var(--blue-h);}
+.lbtn:active {transform:scale(.98);}
+.lbtn:disabled {background:var(--g300);cursor:not-allowed;}
+.lbtn-inner {display:flex;align-items:center;justify-content:center;gap:8px;}
+.login-footer {margin-top:24px;font-size:11.5px;color:var(--g400);text-align:center;}
+.login-footer a {color:var(--blue);text-decoration:none;}
+.login-divider {display:flex;align-items:center;gap:12px;margin:20px 0;}
+.login-divider span {font-size:11px;color:var(--g400);white-space:nowrap;}
+.login-divider-line {flex:1;height:1px;background:var(--g200);}
+.sso-btn {
+  width:100%;padding:10px;background:var(--w);border:1.5px solid var(--g200);border-radius:var(--rs);
+  color:var(--g700);font-family:'Inter',sans-serif;font-size:13px;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:border-color .12s,background .12s;
+}
+.sso-btn:hover {border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+.sso-btn svg {width:16px;height:16px;}
+.spin {
+  width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
+  border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin {to{transform:rotate(360deg)}}
+#loginScreen.fade-out {animation:fadeOut .3s ease forwards;}
+@keyframes fadeOut {to{opacity:0;pointer-events:none;}}
+
+/* ===================== APP ===================== */
+#app {display:none;flex-direction:column;flex:1;}
+#app.visible {display:flex;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;background:var(--w);border-bottom:1px solid var(--g200);flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:30px;height:30px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:#fff;}
+.logo-name{font-weight:600;font-size:15px;color:var(--g900);letter-spacing:-.02em;}
+.logo-div{width:1px;height:16px;background:var(--g200);margin:0 8px;}
+.logo-sub{font-size:13px;color:var(--g400);}
+.topbar-r{display:flex;align-items:center;gap:10px;}
+.tbadge{background:var(--blue-light);color:var(--blue);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid var(--blue-b);}
+.userindicator{display:flex;align-items:center;gap:8px;}
+.uname{font-size:12.5px;font-weight:500;color:var(--g600);}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--blue-light);border:1px solid var(--blue-b);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--blue);}
+.logout-btn{font-size:12px;color:var(--g400);cursor:pointer;padding:4px 8px;border-radius:var(--rx);transition:color .12s,background .12s;}
+.logout-btn:hover{color:var(--red);background:#FEF2F2;}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;overflow:hidden;height:calc(100vh - 56px);}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--w);border-right:1px solid var(--g200);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;padding:12px 8px;}
+.slabel{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g400);padding:4px 8px 6px;margin-top:8px;}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--rs);cursor:pointer;color:var(--g500);font-size:13px;transition:background .12s,color .12s;border:1px solid transparent;user-select:none;}
+.nav:hover{background:var(--g50);color:var(--g700);}
+.nav.active{background:var(--blue-light);color:var(--blue);border-color:var(--blue-b);font-weight:500;}
+.nav svg{width:16px;height:16px;flex-shrink:0;}
+.sdiv{height:1px;background:var(--g100);margin:10px 4px;}
+.int-row{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;color:var(--g500);}
+.idot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.idot.ok{background:var(--green);} .idot.warn{background:var(--amber);}
+.recent{padding:6px 10px;font-size:12px;color:var(--g400);cursor:pointer;border-radius:var(--rs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.recent:hover{background:var(--g50);color:var(--g600);}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--g50);}
+.tabs{display:flex;gap:2px;padding:10px 16px;border-bottom:1px solid var(--g200);background:var(--w);flex-shrink:0;overflow-x:auto;}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;border:1px solid transparent;color:var(--g500);background:transparent;transition:all .12s;user-select:none;}
+.tab:hover{background:var(--g100);color:var(--g700);}
+.tab.active{background:var(--blue);color:#fff;font-weight:600;}
+
+/* CHAT */
+.chat{flex:1;overflow-y:auto;padding:24px 20px;display:flex;flex-direction:column;gap:20px;}
+.msg{display:flex;gap:10px;max-width:100%;animation:fu .18s ease;}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse;}
+.mav{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-top:2px;}
+.mav.ai{background:var(--blue);color:#fff;}
+.mav.u{background:var(--blue-light);border:1px solid var(--blue-b);color:var(--blue);}
+.mbody{max-width:calc(100% - 76px);}
+.msender{font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--g400);margin-bottom:4px;}
+.mbubble{padding:12px 15px;border-radius:var(--r);font-size:13.5px;line-height:1.65;color:var(--g900);}
+.msg.ai .mbubble{background:var(--w);border:1px solid var(--g200);border-radius:2px var(--r) var(--r) var(--r);}
+.msg.user .mbubble{background:var(--blue);color:#fff;border-radius:var(--r) 2px var(--r) var(--r);}
+
+/* Attached file preview inside user bubble */
+.file-preview-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.file-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:var(--rx);padding:4px 9px;font-size:11.5px;color:#fff;}
+.file-chip svg{width:12px;height:12px;flex-shrink:0;}
+.file-chip.ai-chip{background:var(--g50);border-color:var(--g200);color:var(--g600);}
+.file-chip.ai-chip svg{color:var(--blue);}
+
+/* Action cards */
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px;}
+.acard{background:var(--g50);border:1px solid var(--g200);border-radius:var(--rs);padding:9px 11px;cursor:pointer;font-size:12px;color:var(--g600);display:flex;align-items:center;gap:7px;transition:border-color .12s,background .12s,color .12s;user-select:none;}
+.acard:hover{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+.acard svg{width:13px;height:13px;flex-shrink:0;}
+
+/* Article links */
+.art-links{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
+.art-link{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--g50);border:1px solid var(--g200);border-radius:var(--rs);text-decoration:none;transition:border-color .12s,background .12s;}
+.art-link:hover{border-color:var(--blue);background:var(--blue-light);}
+.art-link-icon{flex-shrink:0;margin-top:1px;color:var(--blue);}
+.art-link-icon svg{width:13px;height:13px;}
+.art-link-title{font-size:12.5px;font-weight:500;color:var(--blue);line-height:1.4;}
+.art-link-desc{font-size:11.5px;color:var(--g500);margin-top:1px;line-height:1.4;}
+.kbsection{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--g400);margin:14px 0 6px;}
+
+.spills{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+.spill{display:inline-flex;align-items:center;gap:5px;background:var(--g50);border:1px solid var(--g200);border-radius:20px;padding:2px 9px;font-size:11px;color:var(--g500);font-family:'JetBrains Mono',monospace;text-decoration:none;}
+.spill:hover{border-color:var(--blue);color:var(--blue);}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--blue);}
+
+ul.ail{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:5px;}
+ul.ail li{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--g700);}
+ul.ail li::before{content:'→';color:var(--blue);flex-shrink:0;font-size:12px;margin-top:2px;}
+.hl{color:var(--blue);font-weight:500;}
+strong{font-weight:600;color:var(--g900);}
+
+/* Typing */
+.typing-b{display:flex;gap:4px;align-items:center;padding:13px 16px;background:var(--w);border:1px solid var(--g200);border-radius:2px var(--r) var(--r) var(--r);width:fit-content;}
+.typing-b span{width:5px;height:5px;border-radius:50%;background:var(--blue);animation:bo 1.1s infinite;}
+.typing-b span:nth-child(2){animation-delay:.18s;} .typing-b span:nth-child(3){animation-delay:.36s;}
+@keyframes bo{0%,80%,100%{transform:scale(.55);opacity:.35}40%{transform:scale(1);opacity:1}}
+
+/* ===================== INPUT BAR ===================== */
+.ibar{padding:10px 20px 14px;border-top:1px solid var(--g200);background:var(--w);flex-shrink:0;}
+
+/* Attached files staging area */
+.file-staging{display:none;flex-wrap:wrap;gap:6px;padding:8px 12px 0;}
+.file-staging.has-files{display:flex;}
+.fstage-chip{display:inline-flex;align-items:center;gap:6px;background:var(--blue-light);border:1px solid var(--blue-b);border-radius:var(--rx);padding:4px 9px;font-size:11.5px;color:var(--blue);}
+.fstage-chip svg{width:12px;height:12px;flex-shrink:0;}
+.fstage-chip-remove{width:14px;height:14px;border-radius:50%;background:var(--blue);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;font-size:9px;font-weight:700;transition:background .12s;}
+.fstage-chip-remove:hover{background:var(--blue-h);}
+
+.iwrap{display:flex;align-items:flex-end;gap:8px;background:var(--w);border:1.5px solid var(--g200);border-radius:var(--r);padding:9px 12px;transition:border-color .15s;margin-top:8px;}
+.iwrap:focus-within{border-color:var(--blue);}
+
+/* Attach button */
+.attach-btn{width:32px;height:32px;border-radius:var(--rs);background:transparent;border:1.5px solid var(--g200);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:border-color .12s,background .12s,color .12s;color:var(--g400);}
+.attach-btn:hover{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+.attach-btn.has-files{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+.attach-btn svg{width:15px;height:15px;}
+#fileInput{display:none;}
+
+#uInput{flex:1;background:transparent;border:none;outline:none;color:var(--g900);font-family:'Inter',sans-serif;font-size:13.5px;line-height:1.5;resize:none;min-height:22px;max-height:120px;overflow-y:auto;}
+#uInput::placeholder{color:var(--g400);}
+.sbtn{width:32px;height:32px;border-radius:var(--rs);background:var(--blue);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .12s,transform .1s;}
+.sbtn:hover{background:var(--blue-h);} .sbtn:active{transform:scale(.95);}
+.sbtn svg{width:15px;height:15px;color:#fff;}
+
+.imeta{display:flex;align-items:center;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--g400);}
+.imetaL{display:flex;gap:14px;}
+kbd{background:var(--g100);border:1px solid var(--g200);border-radius:3px;padding:1px 5px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--g500);}
+.conn{display:flex;align-items:center;gap:5px;color:var(--green);font-weight:500;}
+.cdot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+.file-types{font-size:10.5px;color:var(--g400);margin-top:4px;}
+
+/* CONFIG */
+.cfg{width:260px;background:var(--w);border-left:1px solid var(--g200);padding:16px 14px;overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column;gap:18px;}
+.cfglbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g400);margin-bottom:8px;}
+.cfgcard{background:var(--g50);border:1px solid var(--g200);border-radius:var(--r);overflow:hidden;}
+.cfgrow{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--g100);font-size:12px;color:var(--g600);gap:8px;}
+.cfgrow:last-child{border-bottom:none;}
+.cfgrl{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.cfgkey{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--g400);background:var(--w);border:1px solid var(--g200);border-radius:var(--rx);padding:2px 7px;white-space:nowrap;}
+.sdoti{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.sok{background:var(--green);} .swarn{background:var(--amber);}
+.tog{width:30px;height:17px;background:var(--blue);border-radius:9px;position:relative;cursor:pointer;flex-shrink:0;}
+.tog::after{content:'';width:13px;height:13px;background:#fff;border-radius:50%;position:absolute;top:2px;right:2px;}
+.tog.off{background:var(--g200);} .tog.off::after{right:15px;}
+.vblue{color:var(--blue);font-weight:500;font-size:12px;}
+.vmono{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--blue);}
+.vwarn{color:var(--amber);font-size:11px;cursor:pointer;}
+
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:transparent;} ::-webkit-scrollbar-thumb{background:var(--g200);border-radius:3px;}
+@media(max-width:960px){.cfg{display:none;}}
+@media(max-width:640px){.sidebar{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- =================== LOGIN SCREEN =================== -->
+<div id="loginScreen">
+  <div class="login-bg"></div>
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-mark">CT</div>
+      <span class="login-logo-name">CloudTalk</span>
+    </div>
+    <div class="login-card">
+      <div class="login-title">Partner portal</div>
+      <div class="login-sub">Sign in with your CloudTalk partner credentials to continue.</div>
+
+      <div class="lerror" id="loginError">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="loginErrorMsg">Invalid email or password.</span>
+      </div>
+
+      <div class="lfield">
+        <label>Work email</label>
+        <input type="email" id="loginEmail" placeholder="you@yourcompany.com" autocomplete="email">
+      </div>
+      <div class="lfield">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <button class="lbtn" id="loginBtn" onclick="doLogin()">
+        <div class="lbtn-inner" id="loginBtnInner">Sign in</div>
+      </button>
+
+      <div class="login-divider">
+        <div class="login-divider-line"></div>
+        <span>or continue with</span>
+        <div class="login-divider-line"></div>
+      </div>
+
+      <button class="sso-btn" onclick="doSSOLogin()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+        SSO / Single sign-on
+      </button>
+    </div>
+    <div class="login-footer">
+      Not a CloudTalk partner yet? <a href="https://www.cloudtalk.io/partners" target="_blank">Apply here →</a><br>
+      <span style="margin-top:6px;display:block">Need help? <a href="mailto:partners@cloudtalk.io">partners@cloudtalk.io</a></span>
+    </div>
+  </div>
+</div>
+
+<!-- =================== APP =================== -->
+<div id="app">
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">CT</div>
+      <span class="logo-name">CloudTalk</span>
+      <span class="logo-div"></span>
+      <span class="logo-sub">Partner Assistant</span>
+    </div>
+    <div class="topbar-r">
+      <span class="tbadge" id="partnerBadge">Gold Partner</span>
+      <div class="userindicator">
+        <span class="uname" id="topUserName"></span>
+        <div class="avatar" id="topAvatar"></div>
+        <span class="logout-btn" onclick="doLogout()">Sign out</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="slabel">Capabilities</div>
+      <div class="nav active" onclick="setMode('support')" data-mode="support">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>Help &amp; support
+      </div>
+      <div class="nav" onclick="setMode('presales')" data-mode="presales">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>Presales KB
+      </div>
+      <div class="nav" onclick="setMode('marketing')" data-mode="marketing">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Marketing
+      </div>
+      <div class="nav" onclick="setMode('sales')" data-mode="sales">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Sales &amp; deals
+      </div>
+      <div class="nav" onclick="setMode('commissions')" data-mode="commissions">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Commissions
+      </div>
+      <div class="sdiv"></div>
+      <div class="slabel">Integrations</div>
+      <div class="int-row"><span class="idot ok"></span>HubSpot</div>
+      <div class="int-row"><span class="idot ok"></span>Zendesk</div>
+      <div class="int-row"><span class="idot ok"></span>Google Drive</div>
+      <div class="int-row"><span class="idot warn"></span>PRM <span style="font-size:10px;color:var(--amber);margin-left:auto">configure →</span></div>
+      <div class="sdiv"></div>
+      <div class="slabel">Help center</div>
+      <div class="int-row" style="font-size:11px;flex-direction:column;align-items:flex-start;gap:3px;">
+        <span style="color:var(--g600);font-weight:500">7 collections</span>
+        <span style="color:var(--g400)">362+ articles indexed</span>
+      </div>
+      <div class="sdiv"></div>
+      <div class="slabel">Recent</div>
+      <div class="recent">IVR setup issue</div>
+      <div class="recent">Q3 deal pipeline</div>
+      <div class="recent">Battle card — Aircall</div>
+    </div>
+
+    <div class="main">
+      <div class="tabs">
+        <div class="tab active" onclick="setMode('support')" data-tab="support">Help &amp; support</div>
+        <div class="tab" onclick="setMode('presales')" data-tab="presales">Presales KB</div>
+        <div class="tab" onclick="setMode('marketing')" data-tab="marketing">Marketing</div>
+        <div class="tab" onclick="setMode('sales')" data-tab="sales">Sales &amp; deals</div>
+        <div class="tab" onclick="setMode('commissions')" data-tab="commissions">Commissions</div>
+      </div>
+
+      <div class="chat" id="chatArea"></div>
+
+      <div class="ibar">
+        <!-- Staged files -->
+        <div class="file-staging" id="fileStaging"></div>
+        <!-- Input row -->
+        <div class="iwrap">
+          <button class="attach-btn" id="attachBtn" onclick="document.getElementById('fileInput').click()" aria-label="Attach file" title="Attach file">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.txt,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.gif,.webp" multiple onchange="handleFileSelect(this)">
+          <textarea id="uInput" placeholder="Ask anything, or attach a file to analyse…" rows="1"></textarea>
+          <button class="sbtn" onclick="sendMsg()" aria-label="Send">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+          </button>
+        </div>
+        <div class="imeta">
+          <div class="imetaL">
+            <span><kbd>Enter</kbd> to send</span>
+            <span><kbd>Shift</kbd>+<kbd>Enter</kbd> new line</span>
+          </div>
+          <div class="conn"><span class="cdot"></span>help.cloudtalk.io connected</div>
+        </div>
+        <div class="file-types">Accepts PDF, Word, Excel, TXT, CSV, PNG, JPG — max 10 MB per file</div>
+      </div>
+    </div>
+
+    <div class="cfg">
+      <div>
+        <div class="cfglbl">Knowledge base</div>
+        <div class="cfgcard">
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Help Center</div><span style="font-size:11px;color:var(--g400)">362 articles</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Getting started</div><span style="font-size:11px;color:var(--g400)">105 art.</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Dashboard</div><span style="font-size:11px;color:var(--g400)">111 art.</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Integrations</div><span style="font-size:11px;color:var(--g400)">86 art.</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Troubleshooting</div><span style="font-size:11px;color:var(--g400)">19 art.</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>AI VoiceAgent</div><span style="font-size:11px;color:var(--g400)">14 art.</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="cfglbl">API configuration</div>
+        <div class="cfgcard">
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Anthropic API</div><span class="cfgkey">sk-ant-•••</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>HubSpot</div><span class="cfgkey">pat-•••</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Zendesk</div><span class="cfgkey">zdsk-•••</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti sok"></span>Google Drive</div><span class="cfgkey">oauth</span></div>
+          <div class="cfgrow"><div class="cfgrl"><span class="sdoti swarn"></span>PRM</div><span class="vwarn">+ Add key</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="cfglbl">Partner context</div>
+        <div class="cfgcard">
+          <div class="cfgrow"><span>Tier</span><span class="vblue" id="cfgTier">Gold</span></div>
+          <div class="cfgrow"><span>Region</span><span style="font-size:12px;color:var(--g600)">EMEA</span></div>
+          <div class="cfgrow"><span>HubSpot ID</span><span class="cfgkey">2847193</span></div>
+          <div class="cfgrow"><span>Commission plan</span><span class="vblue">Tier B</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="cfglbl">Model</div>
+        <div class="cfgcard">
+          <div class="cfgrow"><span>Model</span><span class="vmono">claude-sonnet-4</span></div>
+          <div class="cfgrow"><span>Temperature</span><span style="font-size:12px;color:var(--g600)">0.3</span></div>
+          <div class="cfgrow"><span>Max tokens</span><span style="font-size:12px;color:var(--g600)">2048</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DEMO USER REGISTRY — replace with real auth backend
+// ============================================================
+const USERS = [
+  { email:'partner@acme.com',    password:'CloudTalk2024!', name:'Julia Pérez',    initials:'JP', tier:'Gold',   hubspotId:'2847193' },
+  { email:'demo@cloudtalk.io',   password:'demo1234',       name:'Demo Partner',   initials:'DP', tier:'Silver', hubspotId:'1234567' },
+  { email:'admin@cloudtalk.io',  password:'admin123',       name:'CT Admin',       initials:'CA', tier:'Platinum',hubspotId:'0000001' }
+];
+
+let currentUser = null;
+let stagedFiles = []; // {name, size, type, data (base64 for images/pdf)}
+
+// ============================================================
+// AUTH
+// ============================================================
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass  = document.getElementById('loginPass').value;
+  const btn   = document.getElementById('loginBtn');
+  const inner = document.getElementById('loginBtnInner');
+  const err   = document.getElementById('loginError');
+
+  // Clear errors
+  err.classList.remove('show');
+  document.getElementById('loginEmail').classList.remove('err');
+  document.getElementById('loginPass').classList.remove('err');
+
+  if (!email || !pass) {
+    showLoginError('Please enter your email and password.');
+    return;
+  }
+
+  // Simulate async auth
+  btn.disabled = true;
+  inner.innerHTML = '<div class="spin"></div> Signing in…';
+
+  setTimeout(() => {
+    const user = USERS.find(u => u.email === email && u.password === pass);
+    if (user) {
+      currentUser = user;
+      launchApp();
+    } else {
+      btn.disabled = false;
+      inner.textContent = 'Sign in';
+      document.getElementById('loginEmail').classList.add('err');
+      document.getElementById('loginPass').classList.add('err');
+      showLoginError('Invalid email or password. Please try again.');
+    }
+  }, 900);
+}
+
+function doSSOLogin() {
+  // Simulate SSO — in production redirect to IdP
+  const inner = document.getElementById('loginBtnInner');
+  document.querySelector('.sso-btn').disabled = true;
+  document.querySelector('.sso-btn').innerHTML = '<div class="spin" style="border-color:rgba(5,39,255,.3);border-top-color:var(--blue)"></div> Redirecting to SSO…';
+  setTimeout(() => {
+    // Demo: auto-login as demo user via SSO
+    currentUser = USERS[1];
+    launchApp();
+  }, 1200);
+}
+
+function showLoginError(msg) {
+  document.getElementById('loginErrorMsg').textContent = msg;
+  document.getElementById('loginError').classList.add('show');
+}
+
+function launchApp() {
+  const ls = document.getElementById('loginScreen');
+  const app = document.getElementById('app');
+  ls.classList.add('fade-out');
+  setTimeout(() => {
+    ls.style.display = 'none';
+    app.classList.add('visible');
+    initApp();
+  }, 300);
+}
+
+function doLogout() {
+  currentUser = null;
+  stagedFiles = [];
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginScreen').classList.remove('fade-out');
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginBtn').disabled = false;
+  document.getElementById('loginBtnInner').textContent = 'Sign in';
+  document.querySelector('.sso-btn').disabled = false;
+  document.querySelector('.sso-btn').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> SSO / Single sign-on';
+  document.getElementById('chatArea').innerHTML = '';
+}
+
+function initApp() {
+  // Set user info in topbar
+  document.getElementById('topUserName').textContent = currentUser.name;
+  document.getElementById('topAvatar').textContent = currentUser.initials;
+  document.getElementById('partnerBadge').textContent = currentUser.tier + ' Partner';
+  document.getElementById('cfgTier').textContent = currentUser.tier;
+
+  // Show welcome message
+  const area = document.getElementById('chatArea');
+  area.innerHTML = '';
+  appendMsg('ai', `Welcome back, <strong>${currentUser.name.split(' ')[0]}</strong>! I'm your CloudTalk Partner Assistant — connected to the <span class="hl">Help Center</span> (362+ articles), <span class="hl">HubSpot</span>, <span class="hl">Zendesk</span>, <span class="hl">Google Drive</span>, and your <span class="hl">PRM</span>.<br><br>You can ask me anything, or <strong>attach a file</strong> using the paperclip — I can analyse PDFs, spreadsheets, docs, and images.<br><br>What can I help you with?
+    <div class="agrid">
+      <div class="acard" onclick="quickPrompt('How do I set up IVR in CloudTalk?')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>Product help
+      </div>
+      <div class="acard" onclick="quickPrompt('Why are outbound calls not connecting?')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.38 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.19a16 16 0 0 0 6.29 6.29l1.54-1.54a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Troubleshoot a call issue
+      </div>
+      <div class="acard" onclick="quickPrompt('Build me a battlecard against Aircall')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Create a battlecard
+      </div>
+      <div class="acard" onclick="quickPrompt('Show me my open commissions and next bonus threshold')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Check commissions
+      </div>
+    </div>`);
+}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function handleFileSelect(input) {
+  const files = Array.from(input.files);
+  files.forEach(f => {
+    if (f.size > 10 * 1024 * 1024) { alert(`${f.name} exceeds 10 MB limit.`); return; }
+    if (stagedFiles.find(s => s.name === f.name)) return; // dedupe
+    const reader = new FileReader();
+    reader.onload = e => {
+      stagedFiles.push({ name: f.name, size: f.size, type: f.type, data: e.target.result });
+      renderStagedFiles();
+    };
+    reader.readAsDataURL(f);
+  });
+  input.value = ''; // reset so same file can be re-selected
+}
+
+function renderStagedFiles() {
+  const staging = document.getElementById('fileStaging');
+  const btn = document.getElementById('attachBtn');
+  staging.innerHTML = '';
+  if (!stagedFiles.length) {
+    staging.classList.remove('has-files');
+    btn.classList.remove('has-files');
+    return;
+  }
+  staging.classList.add('has-files');
+  btn.classList.add('has-files');
+  stagedFiles.forEach((f, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'fstage-chip';
+    chip.innerHTML = `${fileIcon(f.type)} <span style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</span> <span style="color:var(--blue);opacity:.6;font-size:10px">${formatSize(f.size)}</span>`;
+    const rm = document.createElement('button');
+    rm.className = 'fstage-chip-remove';
+    rm.textContent = '×';
+    rm.onclick = () => { stagedFiles.splice(i, 1); renderStagedFiles(); };
+    chip.appendChild(rm);
+    staging.appendChild(chip);
+  });
+}
+
+function fileIcon(type) {
+  if (type.startsWith('image/')) return '<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+  if (type === 'application/pdf') return '<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+  if (type.includes('spreadsheet') || type.includes('excel') || type.includes('csv')) return '<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>';
+  return '<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return Math.round(bytes/1024) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+// ============================================================
+// CHAT
+// ============================================================
+const HC_BASE = "https://help.cloudtalk.io/en";
+const KB_ARTICLES = {
+  ivr:         { title:"Call Flow Designer & IVR", url:"https://help.cloudtalk.io/en/collections/441749-dashboard", desc:"Set up IVR menus and call routing" },
+  outbound:    { title:"Outbound calls not connecting", url:"https://help.cloudtalk.io/en/articles/12867313-outbound-calls-not-connecting", desc:"Diagnose and fix outbound calling problems" },
+  audio:       { title:"Poor audio during calls", url:"https://help.cloudtalk.io/en/articles/12008227-can-t-hear-or-poor-audio-during-calls", desc:"Step-by-step audio troubleshooting" },
+  network:     { title:"System & network requirements", url:"https://help.cloudtalk.io/en/articles/2144647-system-network-requirements", desc:"VoIP network and hardware requirements" },
+  analytics:   { title:"CloudTalk Analytics guide", url:"https://help.cloudtalk.io/en/articles/10559102-cloudtalk-analytics-guide", desc:"Track and optimise call center performance" },
+  getting_started: { title:"Getting started guide", url:"https://help.cloudtalk.io/en/articles/10558672-getting-started-with-cloudtalk-guide", desc:"Installation, setup, and key features" },
+  voicemail:   { title:"Voicemail not working", url:"https://help.cloudtalk.io/en/articles/12959171-voicemail-not-working-not-playing-audio", desc:"Troubleshoot missing voicemail audio" },
+  sms:         { title:"Cannot send or receive SMS", url:"https://help.cloudtalk.io/en/articles/12959333-cannot-send-or-receive-sms", desc:"Troubleshoot SMS issues" },
+  numbers:     { title:"How to add a new number", url:"https://help.cloudtalk.io/en/articles/5465685-how-to-add-a-new-number-in-cloudtalk", desc:"Request international numbers" },
+  sso:         { title:"How to use SSO", url:"https://help.cloudtalk.io/en/articles/5784952-how-to-use-sso", desc:"SSO setup for CloudTalk" },
+  integrations:{ title:"Integrations overview", url:`${HC_BASE}/collections/1654622-integrations`, desc:"Connect CRM, helpdesk, and other tools" },
+  voiceagent:  { title:"AI VoiceAgent setup", url:`${HC_BASE}/collections/12374240-ai-voiceagent`, desc:"Build and deploy AI-powered VoiceAgents" },
+  import:      { title:"Import contacts", url:"https://help.cloudtalk.io/en/articles/2145547-how-to-import-contacts-into-cloudtalk", desc:"CSV import guide with formatting tips" }
+};
+
+const SYSTEM = {
+  support:`You are the CloudTalk Partner Assistant specialised in Help & Support. You have access to CloudTalk's Help Center (362+ articles in 7 collections). Be concise and actionable. Always reference the relevant Help Center section. When files are shared, analyse them in context of the question.`,
+  presales:`You are the CloudTalk Partner Assistant specialised in Presales. Know the full product: AI calling, Smart/Power Dialer, Call Flow Designer, IVR, Analytics, 35+ CRM integrations, AI VoiceAgent, SMS/WhatsApp. Help prepare demos, handle objections, scope implementations. Analyse any attached files in context.`,
+  marketing:`You are the CloudTalk Partner Assistant specialised in Marketing. Help create decks, one-pagers, banners, and campaigns. Brand: Deep Blue Sky #0527FF, Spark Green #B9F94D. Analyse uploaded briefs or brand files if provided.`,
+  sales:`You are the CloudTalk Partner Assistant specialised in Sales. Create proposals, battlecards, competitive analysis vs Aircall, Ringover, Dialpad, Vonage, RingCentral. Analyse any uploaded deal docs, proposals, or competitor materials.`,
+  commissions:`You are the CloudTalk Partner Assistant specialised in Partner Operations. Help with commissions, deal submissions, bonus thresholds, PRM, and pipeline. Analyse uploaded commission statements or reports if provided.`
+};
+
+const CANNED = {
+  'How do I set up IVR in CloudTalk?': () => ({
+    text:`IVR is configured through the <strong>Call Flow Designer</strong> in your dashboard.\n`,
+    list:['Navigate to <strong>Dashboard → Settings → Call Flows</strong>','Click <strong>+ New Call Flow</strong> and select the inbound number','Drag an <strong>IVR Menu</strong> block — configure up to 9 keypress options','Connect each option to a queue, agent, ring group, or voicemail','<strong>Save and activate</strong> — goes live immediately'],
+    arts:[KB_ARTICLES.ivr, KB_ARTICLES.getting_started], src:'Help Center — Dashboard'
+  }),
+  'Why are outbound calls not connecting?': () => ({
+    text:`Outbound call failures usually have one of these causes:\n`,
+    list:['<strong>Number assignment</strong> — ensure the agent has an outbound caller ID number','<strong>Network/firewall</strong> — open UDP ports 3478, 3479, 5060, 5061 and RTP range 10000–20000','<strong>Plan limits</strong> — check account isn\'t hitting a calling credit cap','<strong>Restricted destinations</strong> — some countries need unlocking (China, UAE…)','<strong>Permissions</strong> — microphone access must be granted to CloudTalk Phone'],
+    arts:[KB_ARTICLES.outbound, KB_ARTICLES.network, KB_ARTICLES.audio], src:'Help Center — Troubleshooting'
+  }),
+  'Build me a battlecard against Aircall': () => ({
+    text:`Here's your <strong>CloudTalk vs Aircall</strong> battlecard:\n`,
+    list:['<strong>Pricing:</strong> CloudTalk 20–30% cheaper at comparable tiers — lead with total cost of ownership','<strong>Infrastructure:</strong> Proprietary global network vs Aircall\'s third-party carriers — fewer dropped calls, lower latency','<strong>Integrations:</strong> 35+ native (HubSpot, Salesforce, Zendesk…) vs ~20 for Aircall','<strong>AI features:</strong> Native AI VoiceAgent, AI analytics, conversation intelligence — Aircall\'s AI story is weaker','<strong>Objection — "Aircall has better UX":</strong> Acknowledge, then pivot to ROI, integration breadth, and 24/7 support SLAs'],
+    arts:[], src:'Presales KB — Competitive intel'
+  }),
+  'Show me my open commissions and next bonus threshold': () => ({
+    text:`Here's your commissions summary from the <strong>PRM</strong>:\n`,
+    list:[`<strong>Q2 2024 earned:</strong> €4,820 across 3 closed deals (Acme Corp €2,100 · NordBank €1,400 · RetailCo €1,320)`,'<strong>Pending approval:</strong> €1,200 (Westfield Group — awaiting signed contract)',`<strong>Next bonus tier:</strong> Need <span class="hl">€3,980 more ARR</span> to hit ${currentUser?.tier||'Gold'} Tier B bonus (10% uplift)`,'<strong>Next payout:</strong> 1 July 2024'],
+    arts:[], src:'PRM + HubSpot'
+  })
+};
+
+let appMode = 'support', busy = false;
+
+function setMode(m) {
+  appMode = m;
+  document.querySelectorAll('[data-mode]').forEach(el => el.classList.toggle('active', el.dataset.mode === m));
+  document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('active', el.dataset.tab === m));
+}
+
+function quickPrompt(t) { document.getElementById('uInput').value = t; sendMsg(); }
+
+function artLinksHTML(arts) {
+  if (!arts || !arts.length) return '';
+  return '<div class="kbsection">Help Center articles</div><div class="art-links">' +
+    arts.map(a=>`<a class="art-link" href="${a.url}" target="_blank" rel="noopener">
+      <span class="art-link-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+      <div><div class="art-link-title">${a.title}</div><div class="art-link-desc">${a.desc}</div></div>
+    </a>`).join('') + '</div>';
+}
+
+function srcPillHTML(src) {
+  return `<div class="spills"><span class="spill"><span class="sdot"></span>${src}</span></div>`;
+}
+
+function fileChipsHTML(files, forAI) {
+  if (!files || !files.length) return '';
+  return '<div class="file-preview-row">' +
+    files.map(f=>`<span class="${forAI?'file-chip ai-chip':'file-chip'}">${fileIcon(f.type)}<span>${f.name}</span></span>`).join('') +
+  '</div>';
+}
+
+function appendMsg(role, html, files) {
+  const area = document.getElementById('chatArea');
+  const isAI = role === 'ai';
+  const d = document.createElement('div');
+  d.className = `msg ${isAI?'ai':'user'}`;
+  const initials = isAI ? 'CT' : (currentUser?.initials || 'JP');
+  d.innerHTML = `<div class="mav ${isAI?'ai':'u'}">${initials}</div>
+    <div class="mbody">${isAI?'<div class="msender">CloudTalk AI</div>':''}
+    <div class="mbubble">${files&&files.length?fileChipsHTML(files,isAI):''}${html}</div></div>`;
+  area.appendChild(d);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const d = document.createElement('div');
+  d.className='msg ai'; d.id='tInd';
+  d.innerHTML=`<div class="mav ai">CT</div><div class="mbody"><div class="msender">CloudTalk AI</div><div class="typing-b"><span></span><span></span><span></span></div></div>`;
+  area.appendChild(d); area.scrollTop=area.scrollHeight;
+}
+function rmTyping(){const t=document.getElementById('tInd');if(t)t.remove();}
+
+async function sendMsg() {
+  if (busy) return;
+  const inp = document.getElementById('uInput');
+  const text = inp.value.trim();
+  const attachments = [...stagedFiles];
+  if (!text && !attachments.length) return;
+
+  const displayText = text || `(${attachments.length} file${attachments.length>1?'s':''} attached)`;
+  inp.value = ''; inp.style.height = 'auto';
+  stagedFiles = []; renderStagedFiles();
+
+  appendMsg('user', displayText.replace(/</g,'&lt;'), attachments);
+  busy = true; showTyping();
+
+  // Check canned responses (only when no files)
+  if (!attachments.length && CANNED[text]) {
+    await new Promise(r=>setTimeout(r, 700+Math.random()*500));
+    rmTyping();
+    const d = CANNED[text]();
+    let html = d.text.replace(/\n/g,'<br>');
+    if (d.list) html += '<ul class="ail">'+d.list.map(i=>`<li>${i}</li>`).join('')+'</ul>';
+    html += artLinksHTML(d.arts) + srcPillHTML(d.src);
+    appendMsg('ai', html);
+    busy = false; return;
+  }
+
+  // Build content for API
+  const msgContent = [];
+
+  // Attach images/PDFs inline
+  attachments.forEach(f => {
+    if (f.type.startsWith('image/')) {
+      msgContent.push({ type:'image', source:{ type:'base64', media_type:f.type, data:f.data.split(',')[1] } });
+    } else if (f.type==='application/pdf') {
+      msgContent.push({ type:'document', source:{ type:'base64', media_type:'application/pdf', data:f.data.split(',')[1] } });
+    } else {
+      // For other file types, include filename as context note in the text
+    }
+  });
+
+  // Build text prompt
+  let prompt = text;
+  const nonMediaFiles = attachments.filter(f=>!f.type.startsWith('image/')&&f.type!=='application/pdf');
+  if (nonMediaFiles.length) {
+    prompt += `\n\n[Attached files: ${nonMediaFiles.map(f=>f.name).join(', ')} — these are ${nonMediaFiles.map(f=>f.type||'unknown type').join(', ')} files. Please acknowledge and help analyse them.]`;
+  }
+  if (prompt) msgContent.push({ type:'text', text:prompt });
+
+  // Keyword-based article hint
+  const lower = text.toLowerCase();
+  let hint = '';
+  if (lower.includes('ivr')||lower.includes('call flow')) hint = KB_ARTICLES.ivr.url;
+  else if (lower.includes('audio')||lower.includes('hear')) hint = KB_ARTICLES.audio.url;
+  else if (lower.includes('outbound')) hint = KB_ARTICLES.outbound.url;
+  else if (lower.includes('sms')) hint = KB_ARTICLES.sms.url;
+  else if (lower.includes('analytic')||lower.includes('report')) hint = KB_ARTICLES.analytics.url;
+  else if (lower.includes('import')||lower.includes('csv')) hint = KB_ARTICLES.import.url;
+  else if (lower.includes('number')) hint = KB_ARTICLES.numbers.url;
+  else if (lower.includes('sso')||lower.includes('login')) hint = KB_ARTICLES.sso.url;
+  else if (lower.includes('voicemail')) hint = KB_ARTICLES.voicemail.url;
+  else if (lower.includes('integrat')) hint = KB_ARTICLES.integrations.url;
+  else if (lower.includes('ai')||lower.includes('voiceagent')) hint = KB_ARTICLES.voiceagent.url;
+
+  const sys = SYSTEM[appMode]
+    + `\n\nPartner: ${currentUser?.name}, ${currentUser?.tier} tier, EMEA, HubSpot ID ${currentUser?.hubspotId}.`
+    + (hint ? `\n\nMost relevant Help Center article: ${hint}` : '')
+    + `\n\nEnd with 1-2 relevant Help Center URLs prefixed with "📖 " on a new line.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:sys, messages:[{role:'user',content:msgContent}] })
+    });
+    const data = await res.json();
+    rmTyping();
+    if (data.content && data.content[0]) {
+      let reply = data.content[0].text;
+      const urlMatches = [...reply.matchAll(/📖\s*(https?:\/\/help\.cloudtalk\.io[^\s\n]+)/g)];
+      let artHtml = '';
+      if (urlMatches.length) {
+        artHtml = '<div class="kbsection">Help Center articles</div><div class="art-links">';
+        urlMatches.forEach(m=>{
+          const url = m[1].trim();
+          const slug = url.split('/').pop().replace(/-/g,' ').replace(/^\d+\s*/,'');
+          artHtml += `<a class="art-link" href="${url}" target="_blank" rel="noopener">
+            <span class="art-link-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <div><div class="art-link-title">${slug}</div><div class="art-link-desc">help.cloudtalk.io</div></div>
+          </a>`;
+        });
+        artHtml += '</div>';
+        reply = reply.replace(/📖\s*https?:\/\/help\.cloudtalk\.io[^\s\n]+/g,'').trim();
+      }
+      const fmt = reply.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+      const srcMap={commissions:'PRM + HubSpot',sales:'Presales KB',support:'Help Center',presales:'Presales KB',marketing:'Google Drive'};
+      // Show file chips in AI response if files were attached
+      const fileNote = attachments.length ? fileChipsHTML(attachments, true) : '';
+      appendMsg('ai', (attachments.length?`<div style="margin-bottom:8px;font-size:12px;color:var(--g500)">Analysing ${attachments.length} file${attachments.length>1?'s':''}…</div>`:'')+fmt+artHtml+srcPillHTML(srcMap[appMode]));
+    } else {
+      appendMsg('ai','Something went wrong — check the API configuration.');
+    }
+  } catch {
+    rmTyping();
+    const fallback = attachments.length
+      ? `<span style="color:var(--g500);font-size:13px">API not yet connected. In production, your attached file${attachments.length>1?'s':''} (<strong>${attachments.map(f=>f.name).join(', ')}</strong>) would be sent to Claude for analysis alongside your question.</span>`
+      : `<span style="color:var(--g500);font-size:13px">This is a UI prototype — wire up your Anthropic API key to activate live responses. Try the quick-start prompts in the welcome message to see example outputs.</span>`;
+    appendMsg('ai', fallback);
+  }
+  busy = false;
+}
+
+// Input events
+document.getElementById('uInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}
+});
+document.getElementById('uInput').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+document.getElementById('loginPass').addEventListener('keydown',function(e){
+  if(e.key==='Enter') doLogin();
+});
+document.getElementById('loginEmail').addEventListener('keydown',function(e){
+  if(e.key==='Enter') document.getElementById('loginPass').focus();
+});
+
+// Drag & drop onto chat area
+document.getElementById('chatArea').addEventListener('dragover',e=>{e.preventDefault();e.currentTarget.style.outline='2px dashed var(--blue)';});
+document.getElementById('chatArea').addEventListener('dragleave',e=>{e.currentTarget.style.outline='';});
+document.getElementById('chatArea').addEventListener('drop',e=>{
+  e.preventDefault(); e.currentTarget.style.outline='';
+  if (!currentUser) return;
+  const dt = e.dataTransfer;
+  if (dt.files.length) {
+    const fakeInput = { files: dt.files };
+    handleFileSelect(fakeInput);
+  }
+});
+</script>
+</body>
+</html>
